@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Konto löschen – MoW (Mehr oder Weniger)</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: linear-gradient(180deg, #2B2D82, #7B2CBF);
+    color: #fff;
+  }
+  .card {
+    width: 100%;
+    max-width: 420px;
+    background: #2B2D42;
+    border: 3px solid #fff;
+    border-radius: 24px;
+    padding: 28px;
+  }
+  h1 {
+    font-size: 1.3rem;
+    margin: 0 0 6px;
+  }
+  p.sub {
+    margin: 0 0 22px;
+    color: rgba(255,255,255,0.75);
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+  label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin: 14px 0 6px;
+  }
+  input[type="email"], input[type="password"] {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 2px solid rgba(255,255,255,0.25);
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    font-size: 1rem;
+  }
+  input::placeholder { color: rgba(255,255,255,0.4); }
+  input:focus { outline: none; border-color: #a393ff; }
+  button {
+    width: 100%;
+    padding: 14px;
+    border-radius: 999px;
+    border: none;
+    font-weight: 800;
+    font-size: 0.95rem;
+    cursor: pointer;
+    margin-top: 20px;
+  }
+  button:disabled { opacity: 0.5; cursor: default; }
+  .btn-primary { background: #6C5CE7; color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: #5b4bd1; }
+  .btn-danger { background: #E63946; color: #fff; }
+  .btn-danger:hover:not(:disabled) { background: #cc2e3b; }
+  .btn-ghost {
+    background: transparent;
+    border: 2px solid rgba(255,255,255,0.3);
+    color: #fff;
+    margin-top: 10px;
+  }
+  .msg {
+    margin-top: 16px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    display: none;
+  }
+  .msg.error { background: rgba(230,57,70,0.18); border: 1px solid #E63946; display: block; }
+  .msg.info { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); display: block; }
+  .msg.success { background: rgba(6,214,160,0.15); border: 1px solid #06D6A0; display: block; }
+  .profile-box {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 6px;
+  }
+  .profile-box .name { font-weight: 800; font-size: 1.05rem; }
+  .profile-box .email { color: rgba(255,255,255,0.6); font-size: 0.85rem; margin-top: 2px; }
+  .warn-list {
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.75);
+    line-height: 1.6;
+    margin: 14px 0;
+    padding-left: 1.1em;
+  }
+  .hidden { display: none; }
+  .spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin-right: 8px;
+    vertical-align: -2px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>🗑️ Konto endgültig löschen</h1>
+  <p class="sub">
+    Melde dich mit deinen MoW-Zugangsdaten an, um dein Konto und alle zugehörigen Daten
+    unwiderruflich zu löschen.
+  </p>
+
+  <!-- Schritt 1: Login -->
+  <div id="loginStep">
+    <label for="email">E-Mail-Adresse</label>
+    <input type="email" id="email" placeholder="deine@email.de" autocomplete="username">
+
+    <label for="password">Passwort</label>
+    <input type="password" id="password" placeholder="••••••••" autocomplete="current-password">
+
+    <button id="loginBtn" class="btn-primary">Anmelden</button>
+    <div id="loginMsg" class="msg"></div>
+  </div>
+
+  <!-- Schritt 2: Bestätigung -->
+  <div id="confirmStep" class="hidden">
+    <div class="profile-box">
+      <div class="name" id="profileName">–</div>
+      <div class="email" id="profileEmail">–</div>
+    </div>
+
+    <p class="sub" style="margin: 14px 0 4px;">Beim Löschen werden entfernt:</p>
+    <ul class="warn-list">
+      <li>dein Spielerprofil (Anzeigename, Punkte, Kronen, Skins, Login-Serie)</li>
+      <li>dein reservierter Anzeigename</li>
+      <li>deine "Gefällt mir"-Markierungen für andere Spieler</li>
+      <li>ein eventuell offener Matchmaking-Eintrag</li>
+      <li>dein Zugangskonto (E-Mail/Passwort-Login)</li>
+    </ul>
+
+    <button id="deleteBtn" class="btn-danger">Konto endgültig löschen</button>
+    <button id="cancelBtn" class="btn-ghost">Abbrechen</button>
+    <div id="deleteMsg" class="msg"></div>
+  </div>
+
+  <!-- Schritt 3: Fertig -->
+  <div id="doneStep" class="hidden">
+    <div class="msg success">
+      ✅ Dein Konto und alle zugehörigen Daten wurden gelöscht. Du kannst diese Seite jetzt schließen.
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+  import {
+    getAuth, signInWithEmailAndPassword, deleteUser,
+  } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
+  import {
+    getDatabase, ref, get, remove,
+  } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js";
+
+  // Dieselben (öffentlichen) Web-Client-Werte wie in der App - Firebase-API-Keys sind laut
+  // Google keine Geheimnisse, die eigentliche Absicherung erfolgt über die Security Rules
+  // der Realtime Database (siehe firebase/database.rules.json im Repo).
+  const firebaseConfig = {
+    apiKey: "AIzaSyCVBRazfm8nGZGbxADlHdkxcvOARE7zQWg",
+    authDomain: "mehr-oder-weniger.firebaseapp.com",
+    databaseURL: "https://mehr-oder-weniger-default-rtdb.firebaseio.com",
+    projectId: "mehr-oder-weniger",
+    storageBucket: "mehr-oder-weniger.firebasestorage.app",
+    messagingSenderId: "622661886712",
+    appId: "1:622661886712:web:mehroderweniger",
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getDatabase(app);
+
+  const MODES = ["1v1", "2v2"];
+
+  // Identischer Algorithmus wie NameFilter.normalizeForUniqueness() in der App / im
+  // Admin-Skript firebase/admin-scripts/cleanup-unverified-users.js - wird gebraucht, um den
+  // reservierten Eintrag unter usernames/{key} zu diesem Konto wiederzufinden.
+  function normalizeForUniqueness(name) {
+    const lower = (name || "").trim().toLowerCase();
+    const substituted = [...lower].map((c) => {
+      switch (c) {
+        case "0": return "o";
+        case "1": case "!": return "i";
+        case "3": return "e";
+        case "4": case "@": return "a";
+        case "5": case "$": return "s";
+        case "7": return "t";
+        case "ä": return "a";
+        case "ö": return "o";
+        case "ü": return "u";
+        case "ß": return "s";
+        default: return c;
+      }
+    }).join("");
+    return [...substituted].filter((c) => /[a-z0-9]/i.test(c)).join("");
+  }
+
+  const $ = (id) => document.getElementById(id);
+
+  function showMsg(el, text, kind) {
+    el.textContent = text;
+    el.className = "msg " + kind;
+  }
+
+  function friendlyAuthError(err) {
+    const code = err && err.code;
+    switch (code) {
+      case "auth/invalid-email": return "Bitte gib eine gültige E-Mail-Adresse ein.";
+      case "auth/invalid-credential":
+      case "auth/wrong-password":
+      case "auth/user-not-found":
+        return "E-Mail-Adresse oder Passwort ist falsch.";
+      case "auth/too-many-requests":
+        return "Zu viele Versuche. Bitte warte einen Moment und versuche es erneut.";
+      case "auth/network-request-failed":
+        return "Keine Internetverbindung.";
+      default:
+        return "Etwas ist schiefgelaufen (" + (code || "unbekannter Fehler") + "). Bitte versuche es erneut.";
+    }
+  }
+
+  let currentUid = null;
+
+  $("loginBtn").addEventListener("click", async () => {
+    const email = $("email").value.trim();
+    const password = $("password").value;
+    const msg = $("loginMsg");
+
+    if (!email || !password) {
+      showMsg(msg, "Bitte E-Mail-Adresse und Passwort eingeben.", "error");
+      return;
+    }
+
+    $("loginBtn").disabled = true;
+    showMsg(msg, "Anmeldung läuft…", "info");
+
+    try {
+      const credential = await signInWithEmailAndPassword(auth, email, password);
+      currentUid = credential.user.uid;
+
+      const profileSnap = await get(ref(db, "users/" + currentUid));
+      const displayName = profileSnap.exists() ? profileSnap.val().displayName : null;
+
+      $("profileName").textContent = displayName || "(kein Anzeigename)";
+      $("profileEmail").textContent = credential.user.email;
+
+      msg.className = "msg";
+      $("loginStep").classList.add("hidden");
+      $("confirmStep").classList.remove("hidden");
+    } catch (err) {
+      showMsg(msg, friendlyAuthError(err), "error");
+    } finally {
+      $("loginBtn").disabled = false;
+    }
+  });
+
+  $("cancelBtn").addEventListener("click", () => {
+    auth.signOut();
+    currentUid = null;
+    $("email").value = "";
+    $("password").value = "";
+    $("confirmStep").classList.add("hidden");
+    $("loginStep").classList.remove("hidden");
+  });
+
+  $("deleteBtn").addEventListener("click", async () => {
+    const msg = $("deleteMsg");
+    const user = auth.currentUser;
+    if (!user || user.uid !== currentUid) {
+      showMsg(msg, "Sitzung abgelaufen. Bitte lade die Seite neu und melde dich erneut an.", "error");
+      return;
+    }
+
+    const confirmed = window.confirm(
+      "Dein Konto \"" + (user.email || "") + "\" wird jetzt unwiderruflich gelöscht.\n\n" +
+      "Diese Aktion kann NICHT rückgängig gemacht werden. Fortfahren?"
+    );
+    if (!confirmed) return;
+
+    $("deleteBtn").disabled = true;
+    $("cancelBtn").disabled = true;
+    showMsg(msg, "Konto wird gelöscht…", "info");
+
+    try {
+      // 1) Reservierten Anzeigenamen freigeben (nur, wenn er wirklich noch auf uns zeigt)
+      const profileSnap = await get(ref(db, "users/" + user.uid));
+      const displayName = profileSnap.exists() ? profileSnap.val().displayName : null;
+      if (displayName) {
+        const key = normalizeForUniqueness(displayName);
+        const usernameSnap = await get(ref(db, "usernames/" + key));
+        if (usernameSnap.exists() && usernameSnap.val() === user.uid) {
+          await remove(ref(db, "usernames/" + key));
+        }
+      }
+
+      // 2) Spielerprofil (inkl. Punkte, Kronen, Skins, likesCount, ...) in einem Zug löschen
+      await remove(ref(db, "users/" + user.uid));
+
+      // 3) Eigene "Gefällt mir"-Markierungen löschen
+      await remove(ref(db, "likes/" + user.uid));
+
+      // 4) Offene Matchmaking-Einträge in allen Modi löschen
+      for (const mode of MODES) {
+        await remove(ref(db, "matchmakingQueue/" + mode + "/" + user.uid)).catch(() => {});
+      }
+
+      // 5) Zugangskonto (E-Mail/Passwort) zuletzt löschen - erst wenn alle Datenbank-Aufräum-
+      //    Schritte durch sind, da danach keine authentifizierten Schreibzugriffe mehr möglich sind
+      await deleteUser(user);
+
+      $("confirmStep").classList.add("hidden");
+      $("doneStep").classList.remove("hidden");
+    } catch (err) {
+      if (err && err.code === "auth/requires-recent-login") {
+        showMsg(
+          msg,
+          "Aus Sicherheitsgründen ist eine kürzliche Anmeldung erforderlich. Bitte lade die Seite " +
+          "neu, melde dich erneut an und versuche es direkt danach noch einmal.",
+          "error",
+        );
+      } else {
+        showMsg(msg, friendlyAuthError(err), "error");
+      }
+      $("deleteBtn").disabled = false;
+      $("cancelBtn").disabled = false;
+    }
+  });
+</script>
+
+</body>
+</html>
